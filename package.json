@@ -1,0 +1,10 @@
+{
+  "name": "agrohealth-telegram-worker",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "firebase": "^10.12.0"
+  }
+}
