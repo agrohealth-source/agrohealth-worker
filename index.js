@@ -26,8 +26,6 @@ http.createServer((_, res) => {
 let estadoAnteriorNotificado = null;
 let emaEnfermo = null;
 let emaSano = null;
-let emaNh3 = null;
-let emaTemp = null;
 
 async function enviarMensajeTelegram(textoPlano) {
   const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
@@ -75,9 +73,13 @@ async function registrarYNotificarEstado(cod, pEnfermo, pSano, nh3, temp) {
       temp, nh3_ppm: nh3, prob_tos: pEnfermo, telegram: true, timestamp: Date.now()
     });
   } else if (cod === 1) {
-    const causa = (nh3 > 25 && temp >= 30)
-      ? "Amoniaco y Temperatura elevados"
-      : (nh3 > 25 ? "Amoniaco elevado (>25 ppm)" : "Temperatura elevada (≥30 C)");
+    const causas = [];
+    if (nh3 >= 20) causas.push("Amoniaco elevado (≥20 ppm)");
+    if (temp >= 30) causas.push("Temperatura elevada (≥30 C)");
+    const causa = causas.length > 0
+      ? causas.join(" y ")
+      : "Ventilacion preventiva activa";
+
     await enviarMensajeTelegram(
       `⚠️ VENTILACION PREVENTIVA - AGROHEALTH\n` +
       `• Causa: ${causa}\n` +
@@ -128,10 +130,8 @@ async function iniciar() {
     const rawSano = Number(d.prob_sano ?? 0);
     const rawEnfermo = Number(d.prob_enfermo ?? 0);
 
-    emaTemp = (emaTemp === null) ? rawTemp : (emaTemp * 0.65 + rawTemp * 0.35);
-    emaNh3 = (emaNh3 === null) ? rawNh3 : (emaNh3 * 0.65 + rawNh3 * 0.35);
-    const temp = Number(emaTemp.toFixed(1));
-    const nh3 = Number(emaNh3.toFixed(1));
+    const temp = Number(rawTemp.toFixed(1));
+    const nh3 = Number(rawNh3.toFixed(1));
 
     let targetEnfermo = rawEnfermo;
     if ((cod === 0 || cod === 1) && rawEnfermo > 25) {
